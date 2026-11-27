@@ -9,6 +9,12 @@
     if (saved === 'uz' || saved === 'ru' || saved === 'en') currentLang = saved;
   } catch (e) {}
 
+  var routeLanguage = document.documentElement.dataset.localeRoute;
+  if (routeLanguage) {
+    currentLang = routeLanguage;
+    try { localStorage.setItem(STORAGE_KEY, currentLang); } catch (e) {}
+  }
+
   var DICT = Object.create(null);
   function add(uz, ru, en) { DICT[uz] = { ru: ru, en: en }; }
 
@@ -578,6 +584,13 @@
     }
     var next = button.dataset.lang;
     if (next !== 'uz' && next !== 'ru' && next !== 'en') return;
+    var path = location.pathname.replace(/^\/(ru|en)(?=\/)/, '');
+    if (path === '/' || path === '/index.html' || path === '/konsultatsiya.html') {
+      try { localStorage.setItem(STORAGE_KEY, next); } catch (e) {}
+      var prefix = next === 'uz' ? '' : '/' + next;
+      location.assign(prefix + (path === '/index.html' ? '/' : path) + location.search + location.hash);
+      return;
+    }
     currentLang = next;
     try { localStorage.setItem(STORAGE_KEY, currentLang); } catch (e) {}
     button.closest('.lang').classList.remove('is-open');
