@@ -25,7 +25,7 @@ src="https://www.facebook.com/tr?id=4291431417787119&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 <script src="assets/js/theme.js?v=5"></script>
-<script src="assets/js/i18n.js?v=21" defer></script>
+<script src="assets/js/i18n.js?v=23" defer></script>
 <title>Bepul Audit — EXON Marketpleys Ekspertlari</title>
 <meta name="description" content="Do'koningizni 3 bosqichda bepul tekshiring. Audit, kartochka yoki reklama — 9+9+6 ball, yozma hisobot 3 kunda." />
 
@@ -459,7 +459,7 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
 <!-- NAV MUVOZANATLANADI MAIN-DAN -->
 <header class="nav" id="nav">
   <div class="nav__inner">
-    <a class="logo" href="index.html" aria-label="EXON — bosh sahifa">
+    <a class="logo" href="index.html" aria-label="EXON — bosh sahifa" data-i18n-aria-label="nav.home">
       <img class="logo__img logo__img--dark" src="assets/img/logo-exon.png" width="465" height="180" alt="EXON" />
       <img class="logo__img logo__img--light" src="assets/img/logo-exon-light.png" width="465" height="180" alt="EXON" />
     </a>
@@ -823,8 +823,8 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
 
       <!-- NAV TUGMALAR -->
       <div class="form-nav">
-        <button type="button" class="form-nav__btn form-nav__prev" id="prevBtn" disabled>Orqaga</button>
-        <button type="button" class="form-nav__btn form-nav__next" id="nextBtn">Keyingi</button>
+        <button type="button" class="form-nav__btn form-nav__prev" id="prevBtn" data-i18n-key="audit.back" disabled>Orqaga</button>
+        <button type="button" class="form-nav__btn form-nav__next" id="nextBtn" data-i18n-key="audit.next">Keyingi</button>
       </div>
 
     </form>
@@ -908,7 +908,9 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
       el.classList.toggle('is-active', i === index);
     });
     prevBtn.disabled = index === 0;
-    nextBtn.textContent = index === steps.length - 1 ? 'Hisobotni yuborish' : 'Keyingi';
+    const isLast = index === steps.length - 1;
+    nextBtn.dataset.i18nKey = isLast ? 'audit.submit' : 'audit.next';
+    nextBtn.textContent = isLast ? 'Hisobotni yuborish' : 'Keyingi';
     updateProgress();
   }
 
@@ -1046,13 +1048,13 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
     if (currentStep === 2) {
       const email = form.email.value.trim();
       if (!email || !email.includes('@')) {
-        alert('Email manzilni to\'g\'ri kiriting');
+        alert(window.EXONI18n ? window.EXONI18n.t('audit.invalidEmail') : 'Email manzilni to\'g\'ri kiriting');
         return;
       }
     }
 
     if (!allChecked) {
-      alert('Iltimos, barcha savollarni javob bering');
+      alert(window.EXONI18n ? window.EXONI18n.t('audit.required') : 'Iltimos, barcha savollarni javob bering');
       return;
     }
 
@@ -1079,7 +1081,7 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
 
 function startConsultation() {
   // TODO: Calendly yoki konsultatsiya bron qilingan sahifasiga o'tish
-  alert('Konsultatsiya bron qilish tizimi tez orada...😊');
+  alert(window.EXONI18n ? window.EXONI18n.t('consultation.soon') : 'Konsultatsiya bron qilish tizimi tez orada...😊');
 }
 
 function goHome() {

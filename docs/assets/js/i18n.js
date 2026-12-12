@@ -448,13 +448,67 @@
   add("Marketpleysdagi o'sishingizni tizimdan boshlaymiz.", 'Начнём ваш рост на маркетплейсе с системы.', 'Let’s start your marketplace growth with a system.');
   add("Vaziyatingizni tushunamiz, o'sish nuqtalarini aniqlaymiz va birinchi aniq qadamni tavsiya qilamiz.", 'Разберём вашу ситуацию, найдём точки роста и предложим первый конкретный шаг.', 'We will understand your situation, identify growth opportunities and recommend the first clear step.');
 
+  // Stable keys for controls; icons and spacing are not part of a label.
+  var UI = {
+    'nav.home': ['EXON — bosh sahifa', 'EXON — главная страница', 'EXON — home page'],
+    'article.back': ['Blogga qaytish', 'Вернуться в блог', 'Back to blog'],
+    'audit.back': ['Orqaga', 'Назад', 'Back'],
+    'audit.next': ['Keyingi', 'Далее', 'Next'],
+    'audit.submit': ['Hisobotni yuborish', 'Отправить отчёт', 'Submit report'],
+    'audit.invalidEmail': ["Email manzilni to'g'ri kiriting", 'Введите действительный адрес электронной почты', 'Enter a valid email address'],
+    'audit.required': ['Iltimos, barcha savollarni javob bering', 'Пожалуйста, ответьте на все вопросы', 'Please answer all the questions'],
+    'consultation.soon': ['Konsultatsiya bron qilish tizimi tez orada...😊', 'Онлайн-запись на консультацию скоро появится. 😊', 'Online consultation booking is coming soon. 😊'],
+    'pricing.consultation': ['Konsultatsiya bron qilish tizimi tayyorasida... 😊 Hozir @exon_admin ga yozing!', 'Онлайн-запись на консультацию пока недоступна. 😊 Напишите нам: @exon_admin.', 'Online consultation booking is not available yet. 😊 Message us at @exon_admin.']
+  };
+  var monthNames = ['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'];
+  var languageIndex = { uz: 0, ru: 1, en: 2 };
+
+  add("Hozircha maqolalar yo'q.", 'Статей пока нет.', 'No articles yet.');
+  add("Hozircha maqolalar qo'shilmagan.", 'Статей пока нет.', 'No articles yet.');
+  add("Hozircha keyslar yo'q.", 'Кейсов пока нет.', 'No case studies yet.');
+  add("Hozircha keyslar qo'shilmagan.", 'Кейсов пока нет.', 'No case studies yet.');
+  add("Hozircha paketlar yo'q.", 'Пакетов пока нет.', 'No packages yet.');
+  add("Maqolalarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring.", 'Не удалось загрузить статьи. Попробуйте чуть позже.', 'Could not load articles. Please try again later.');
+  add("Keyslarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring.", 'Не удалось загрузить кейсы. Попробуйте чуть позже.', 'Could not load case studies. Please try again later.');
+  add("Narxlarni yuklab bo'lmadi. Birozdan so'ng qayta urinib ko'ring.", 'Не удалось загрузить тарифы. Попробуйте чуть позже.', 'Could not load pricing. Please try again later.');
+  add("Narxlar hozircha bu yerda ko'rsatilmayapti. Tafsilotlar uchun biz bilan bog'laning.", 'Тарифы пока не показаны. Свяжитесь с нами, чтобы узнать подробности.', 'Pricing is not shown at the moment. Contact us for details.');
+  add('EXON raqamlarda', 'EXON в цифрах', 'EXON in numbers');
+  add('Yuklanmoqda...', 'Загрузка…', 'Loading…');
+
+  function message(key, fallback) {
+    return Object.prototype.hasOwnProperty.call(UI, key) ? UI[key][languageIndex[currentLang]] : fallback;
+  }
+
   var textSources = new WeakMap();
   var attrSources = new WeakMap();
 
   function translated(source) {
     if (currentLang === 'uz') return source;
     var entry = DICT[source];
-    return entry && entry[currentLang] ? entry[currentLang] : source;
+    if (entry && entry[currentLang]) return entry[currentLang];
+
+    var normalized = source.replace(/\s+/g, ' ').trim();
+    var content = window.EXON_CONTENT_LOCALES;
+    if (content && Object.prototype.hasOwnProperty.call(content, normalized)) {
+      return content[normalized][languageIndex[currentLang] - 1];
+    }
+    // Post metadata may carry these symbols in the same text node.
+    var date = /^(📅\s*)?(\d{1,2})-([a-z]+)$/i.exec(normalized);
+    if (date) {
+      var month = monthNames.indexOf(date[3].toLowerCase());
+      var day = Number(date[2]);
+      if (month >= 0 && day >= 1 && day <= 31) {
+        return (date[1] || '') + new Intl.DateTimeFormat(currentLang === 'ru' ? 'ru' : 'en-GB', {
+          day: 'numeric', month: 'long', timeZone: 'UTC'
+        }).format(new Date(Date.UTC(2024, month, day)));
+      }
+    }
+    var minutes = /^(◷\s*)?(\d+)\s*min$/i.exec(normalized);
+    if (minutes && currentLang === 'ru') return (minutes[1] || '') + minutes[2] + ' мин';
+    if (source.endsWith(' — EXON') && content && Object.prototype.hasOwnProperty.call(content, source.slice(0, -7).trim())) {
+      return translated(source.slice(0, -7).trim()) + ' — EXON';
+    }
+    return source;
   }
 
   function translateTextNode(node) {
@@ -466,19 +520,22 @@
     var trailing = raw.match(/\s*$/)[0];
     var source = raw.trim();
     if (!source) return;
-    node.nodeValue = leading + translated(source) + trailing;
+    var key = node.parentElement.getAttribute('data-i18n-key');
+    var result = leading + message(key, translated(source)) + trailing;
+    if (node.nodeValue !== result) node.nodeValue = result;
   }
 
   function translateAttributes(el) {
     if (!el || !el.getAttribute) return;
-    var attrs = ['placeholder', 'title', 'aria-label'];
+    var attrs = ['placeholder', 'title', 'aria-label', 'alt'];
     var stored = attrSources.get(el) || {};
     attrs.forEach(function (attr) {
       if (!Object.prototype.hasOwnProperty.call(stored, attr) && el.hasAttribute(attr)) {
         stored[attr] = el.getAttribute(attr);
       }
       if (Object.prototype.hasOwnProperty.call(stored, attr)) {
-        el.setAttribute(attr, translated(stored[attr]));
+        var result = message(el.getAttribute('data-i18n-' + attr), translated(stored[attr]));
+        if (el.getAttribute(attr) !== result) el.setAttribute(attr, result);
       }
     });
     attrSources.set(el, stored);
@@ -550,12 +607,17 @@
     });
   }
 
+  function setTitle(source) {
+    document.documentElement.dataset.i18nTitle = source;
+    document.title = translated(source.trim());
+  }
+
+  window.EXONI18n = { t: message, setTitle: setTitle };
+
   function applyLanguage() {
     syncControls();
     walk(document.body);
-    var titleSource = document.documentElement.dataset.i18nTitle || document.title;
-    document.documentElement.dataset.i18nTitle = titleSource;
-    document.title = translated(titleSource);
+    setTitle(document.documentElement.dataset.i18nTitle || document.title);
   }
 
   document.addEventListener('click', function (event) {
