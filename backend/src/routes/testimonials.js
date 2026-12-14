@@ -9,6 +9,7 @@ const toPublic = (row) => ({
   quote: row.quote,
   name: row.name,
   image: row.image || null,
+  translations: row.translations,
   sortOrder: row.sort_order
 });
 
@@ -31,8 +32,8 @@ router.post('/', auth.requireAuth, async (req, res) => {
     }
     const imageUrl = await storage.uploadIfBase64(image, 'testimonials');
     const result = await db.run(
-      `INSERT INTO testimonials (quote,name,image,sort_order) VALUES (?,?,?,?)`,
-      [quote, name, imageUrl || null, sortOrder || 0]
+      `INSERT INTO testimonials (quote,name,image,sort_order,translations) VALUES (?,?,?,?,?)`,
+      [quote, name, imageUrl || null, sortOrder || 0, JSON.stringify(req.body.translations || {})]
     );
     const row = await db.get('SELECT * FROM testimonials WHERE id = ?', [result.id]);
     res.json({ success: true, testimonial: toPublic(row) });
@@ -50,12 +51,13 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
 
     const imageUrl = image !== undefined ? await storage.uploadIfBase64(image, 'testimonials') : undefined;
     await db.run(
-      `UPDATE testimonials SET quote=?, name=?, image=?, sort_order=? WHERE id=?`,
+      `UPDATE testimonials SET quote=?, name=?, image=?, sort_order=?, translations=COALESCE(?::jsonb, translations) WHERE id=?`,
       [
         quote ?? existing.quote,
         name ?? existing.name,
         imageUrl !== undefined ? imageUrl : existing.image,
         sortOrder ?? existing.sort_order,
+        req.body.translations == null ? null : JSON.stringify(req.body.translations),
         req.params.id
       ]
     );

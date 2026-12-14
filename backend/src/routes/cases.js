@@ -14,6 +14,7 @@ const toPublic = (row) => ({
   markets: JSON.parse(row.markets || '[]'),
   image: row.image,
   icon: row.icon,
+  translations: row.translations,
   sortOrder: row.sort_order
 });
 
@@ -37,10 +38,10 @@ router.post('/', auth.requireAuth, async (req, res) => {
     const imageUrl = await storage.uploadIfBase64(image, 'cases');
     const iconUrl = await storage.uploadIfBase64(icon, 'case-icons');
     const result = await db.run(
-      `INSERT INTO cases (tag,title,description,metric1_value,metric1_label,metric2_value,metric2_label,markets,image,icon,sort_order)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO cases (tag,title,description,metric1_value,metric1_label,metric2_value,metric2_label,markets,image,icon,sort_order,translations)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       [tag, title, desc, metric1?.value || '', metric1?.label || '', metric2?.value || '', metric2?.label || '',
-        JSON.stringify(markets || []), imageUrl || null, iconUrl || null, sortOrder || 0]
+        JSON.stringify(markets || []), imageUrl || null, iconUrl || null, sortOrder || 0, JSON.stringify(req.body.translations || {})]
     );
     const row = await db.get('SELECT * FROM cases WHERE id = ?', [result.id]);
     res.json({ success: true, case: toPublic(row) });
@@ -59,7 +60,7 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
     const imageUrl = image !== undefined ? await storage.uploadIfBase64(image, 'cases') : undefined;
     const iconUrl = icon !== undefined ? await storage.uploadIfBase64(icon, 'case-icons') : undefined;
     await db.run(
-      `UPDATE cases SET tag=?, title=?, description=?, metric1_value=?, metric1_label=?, metric2_value=?, metric2_label=?, markets=?, image=?, icon=?, sort_order=?
+      `UPDATE cases SET tag=?, title=?, description=?, metric1_value=?, metric1_label=?, metric2_value=?, metric2_label=?, markets=?, image=?, icon=?, sort_order=?, translations=COALESCE(?::jsonb, translations)
        WHERE id=?`,
       [
         tag ?? existing.tag, title ?? existing.title, desc ?? existing.description,
@@ -69,6 +70,7 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
         imageUrl !== undefined ? imageUrl : existing.image,
         iconUrl !== undefined ? iconUrl : existing.icon,
         sortOrder ?? existing.sort_order,
+        req.body.translations == null ? null : JSON.stringify(req.body.translations),
         req.params.id
       ]
     );

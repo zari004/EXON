@@ -9,6 +9,7 @@ const toPublic = (row) => ({
   name: row.name,
   image: row.image,
   strokeColor: row.stroke_color || null,
+  translations: row.translations,
   sortOrder: row.sort_order
 });
 
@@ -36,8 +37,8 @@ router.post('/', auth.requireAuth, async (req, res) => {
     }
     const imageUrl = await storage.uploadIfBase64(image, 'partners');
     const result = await db.run(
-      `INSERT INTO partners (name,image,stroke_color,sort_order) VALUES (?,?,?,?)`,
-      [name, imageUrl, normalizeStrokeColor(strokeColor), sortOrder || 0]
+      `INSERT INTO partners (name,image,stroke_color,sort_order,translations) VALUES (?,?,?,?,?)`,
+      [name, imageUrl, normalizeStrokeColor(strokeColor), sortOrder || 0, JSON.stringify(req.body.translations || {})]
     );
     const row = await db.get('SELECT * FROM partners WHERE id = ?', [result.id]);
     res.json({ success: true, partner: toPublic(row) });
@@ -55,12 +56,13 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
 
     const imageUrl = image !== undefined ? await storage.uploadIfBase64(image, 'partners') : undefined;
     await db.run(
-      `UPDATE partners SET name=?, image=?, stroke_color=?, sort_order=? WHERE id=?`,
+      `UPDATE partners SET name=?, image=?, stroke_color=?, sort_order=?, translations=COALESCE(?::jsonb, translations) WHERE id=?`,
       [
         name ?? existing.name,
         imageUrl !== undefined ? imageUrl : existing.image,
         strokeColor !== undefined ? normalizeStrokeColor(strokeColor) : existing.stroke_color,
         sortOrder ?? existing.sort_order,
+        req.body.translations == null ? null : JSON.stringify(req.body.translations),
         req.params.id
       ]
     );

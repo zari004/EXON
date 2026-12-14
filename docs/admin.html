@@ -5707,8 +5707,84 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
     } catch (err) { console.error(err); }
   }
 
+  const translationFields = {
+    case: ['tag', 'title', 'desc', 'metric1Value', 'metric1Label', 'metric2Value', 'metric2Label'],
+    post: ['tag', 'title', 'desc', 'date', 'readTime'],
+    pricing: ['badge', 'name', 'desc', 'amount', 'currency', 'period', 'features', 'ctaLabel'],
+    partner: ['name'],
+    testimonial: ['quote', 'name'],
+    stat: ['label', 'suffix']
+  };
+  function translationLabel(type, key) {
+    const names = {
+      tag: type + 'Tag', desc: 'description', amount: 'price', ctaLabel: 'buttonText',
+      quote: 'testimonialQuote', label: 'statLabel', suffix: 'statSuffix',
+      name: type === 'pricing' ? 'name' : type + 'Name'
+    };
+    const label = T('field.' + (names[key] || key));
+    if (key !== 'features') return label;
+    return label + ' (' + ({ uz: 'har biri yangi qatorda', ru: 'по одному в строке', en: 'one per line' })[LANG] + ')';
+  }
+
+  function editTranslations(type, existing) {
+    const form = document.getElementById(type + 'Form');
+    form.querySelector('.translations')?.remove();
+    const panel = document.createElement('div');
+    panel.className = 'translations';
+    panel.style.marginBlock = '16px';
+    const hint = document.createElement('p');
+    hint.style.fontSize = '13px';
+    hint.textContent = ({
+      uz: 'Asosiy matn — UZ. Tarjima bo‘sh bo‘lsa, lug‘at yoki asl matn ishlatiladi.',
+      ru: 'Основной текст — UZ. Для пустых полей используется словарь или оригинал.',
+      en: 'Base language — UZ. Empty fields use the dictionary or original text.'
+    })[LANG];
+    panel.append(hint);
+    for (const lang of ['ru', 'en']) {
+      const group = document.createElement('details');
+      group.style.marginBlock = '12px';
+      const heading = document.createElement('summary');
+      heading.style.cursor = 'pointer';
+      heading.textContent = lang === 'ru' ? 'RU · Русский' : 'EN · English';
+      group.append(heading);
+      for (const key of translationFields[type]) {
+        const field = document.createElement('div');
+        field.className = 'field';
+        const label = document.createElement('label');
+        const multiline = ['desc', 'features', 'quote'].includes(key);
+        const input = document.createElement(multiline ? 'textarea' : 'input');
+        if (multiline) input.rows = 5;
+        else input.type = 'text';
+        input.lang = lang;
+        input.id = type + '-' + lang + '-' + key;
+        input.value = existing?.translations?.[lang]?.[key] || '';
+        label.htmlFor = input.id;
+        label.textContent = translationLabel(type, key) + ' · ' + lang.toUpperCase();
+        field.append(label, input);
+        group.append(field);
+      }
+      panel.append(group);
+    }
+    document.getElementById(type + 'FormMsg').before(panel);
+  }
+
+  function readTranslations(type) {
+    const result = {};
+    for (const lang of ['ru', 'en']) {
+      for (const key of translationFields[type]) {
+        const value = document.getElementById(type + '-' + lang + '-' + key).value.trim();
+        if (value) {
+          if (!result[lang]) result[lang] = {};
+          result[lang][key] = value;
+        }
+      }
+    }
+    return result;
+  }
+
   window.openCaseForm = function (id) {
     const existing = id ? casesCache.find(function (c) { return c.id === id; }) : null;
+    editTranslations('case', existing);
     document.getElementById('caseModalTitle').textContent = existing ? T('cases.edit') : T('cases.new');
     document.getElementById('caseId').value = existing ? existing.id : '';
     document.getElementById('caseTag').value = existing ? existing.tag : '';
@@ -5754,6 +5830,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
     const id = document.getElementById('caseId').value;
     const markets = Array.from(document.querySelectorAll('.caseMarket')).filter(function (cb) { return cb.checked; }).map(function (cb) { return cb.value; });
     const body = {
+      translations: readTranslations('case'),
       tag: document.getElementById('caseTag').value,
       title: document.getElementById('caseTitle').value,
       desc: document.getElementById('caseDesc').value,
@@ -5799,6 +5876,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
 
   window.openPostForm = function (id) {
     const existing = id ? postsCache.find(function (p) { return p.id === id; }) : null;
+    editTranslations('post', existing);
     document.getElementById('postModalTitle').textContent = existing ? T('posts.edit') : T('posts.new');
     document.getElementById('postId').value = existing ? existing.id : '';
     document.getElementById('postTag').value = existing ? existing.tag : '';
@@ -5827,6 +5905,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
     msg.textContent = ''; msg.className = 'form-msg';
     const id = document.getElementById('postId').value;
     const body = {
+      translations: readTranslations('post'),
       tag: document.getElementById('postTag').value,
       title: document.getElementById('postTitle').value,
       desc: document.getElementById('postDesc').value,
@@ -5915,6 +5994,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
 
   window.openPricingForm = function (id) {
     const existing = id ? pricingCache.find(function (p) { return p.id === id; }) : null;
+    editTranslations('pricing', existing);
     document.getElementById('pricingModalTitle').textContent = existing ? T('pricing.edit') : T('pricing.new');
     document.getElementById('priceId').value = existing ? existing.id : '';
     document.getElementById('priceBadge').value = existing ? existing.badge : '';
@@ -5939,6 +6019,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
     const id = document.getElementById('priceId').value;
     const features = Array.from(document.querySelectorAll('#featuresList input')).map(function (i) { return i.value.trim(); }).filter(Boolean);
     const body = {
+      translations: readTranslations('pricing'),
       badge: document.getElementById('priceBadge').value,
       name: document.getElementById('priceName').value,
       desc: document.getElementById('priceDesc').value,
@@ -6000,6 +6081,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
 
   window.openPartnerForm = function (id) {
     const existing = id ? partnersCache.find(function (p) { return p.id === id; }) : null;
+    editTranslations('partner', existing);
     document.getElementById('partnerModalTitle').textContent = existing ? T('partners.edit') : T('partners.new');
     document.getElementById('partnerId').value = existing ? existing.id : '';
     document.getElementById('partnerName').value = existing ? existing.name : '';
@@ -6033,6 +6115,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
     const image = document.getElementById('partnerImgPreview').dataset.value || '';
     if (!image && !id) { msg.textContent = T('partners.imageRequired'); msg.className = 'form-msg error'; return; }
     const body = {
+      translations: readTranslations('partner'),
       name: document.getElementById('partnerName').value,
       image: image,
       strokeColor: document.getElementById('partnerStrokeEnabled').checked
@@ -6075,6 +6158,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
 
   window.openTestimonialForm = function (id) {
     const existing = id ? testimonialsCache.find(function (t) { return t.id === id; }) : null;
+    editTranslations('testimonial', existing);
     document.getElementById('testimonialModalTitle').textContent = existing ? T('testimonials.edit') : T('testimonials.new');
     document.getElementById('testimonialId').value = existing ? existing.id : '';
     document.getElementById('testimonialQuote').value = existing ? existing.quote : '';
@@ -6100,6 +6184,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
     msg.textContent = ''; msg.className = 'form-msg';
     const id = document.getElementById('testimonialId').value;
     const body = {
+      translations: readTranslations('testimonial'),
       quote: document.getElementById('testimonialQuote').value,
       name: document.getElementById('testimonialName').value,
       image: document.getElementById('testimonialImgPreview').dataset.value || null
@@ -6139,6 +6224,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
 
   window.openStatForm = function (id) {
     const existing = id ? statsCache.find(function (s) { return s.id === id; }) : null;
+    editTranslations('stat', existing);
     document.getElementById('statModalTitle').textContent = existing ? T('stats.edit') : T('stats.new');
     document.getElementById('statId').value = existing ? existing.id : '';
     document.getElementById('statValue').value = existing ? existing.value : '';
@@ -6154,6 +6240,7 @@ html.att-photo-viewer-open,html.att-photo-viewer-open body{overflow:hidden}
     msg.textContent = ''; msg.className = 'form-msg';
     const id = document.getElementById('statId').value;
     const body = {
+      translations: readTranslations('stat'),
       value: Number(document.getElementById('statValue').value),
       suffix: document.getElementById('statSuffix').value,
       label: document.getElementById('statLabel').value

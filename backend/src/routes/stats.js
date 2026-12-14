@@ -8,6 +8,7 @@ const toPublic = (row) => ({
   value: row.value,
   suffix: row.suffix,
   label: row.label,
+  translations: row.translations,
   sortOrder: row.sort_order
 });
 
@@ -29,8 +30,8 @@ router.post('/', auth.requireAuth, async (req, res) => {
       return res.status(400).json({ success: false, error: 'value va label majburiy' });
     }
     const result = await db.run(
-      `INSERT INTO stats (value,suffix,label,sort_order) VALUES (?,?,?,?)`,
-      [value, suffix || '+', label, sortOrder || 0]
+      `INSERT INTO stats (value,suffix,label,sort_order,translations) VALUES (?,?,?,?,?)`,
+      [value, suffix || '+', label, sortOrder || 0, JSON.stringify(req.body.translations || {})]
     );
     const row = await db.get('SELECT * FROM stats WHERE id = ?', [result.id]);
     res.json({ success: true, stat: toPublic(row) });
@@ -47,12 +48,13 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
     if (!existing) return res.status(404).json({ success: false, error: 'Statistika topilmadi' });
 
     await db.run(
-      `UPDATE stats SET value=?, suffix=?, label=?, sort_order=? WHERE id=?`,
+      `UPDATE stats SET value=?, suffix=?, label=?, sort_order=?, translations=COALESCE(?::jsonb, translations) WHERE id=?`,
       [
         value ?? existing.value,
         suffix ?? existing.suffix,
         label ?? existing.label,
         sortOrder ?? existing.sort_order,
+        req.body.translations == null ? null : JSON.stringify(req.body.translations),
         req.params.id
       ]
     );

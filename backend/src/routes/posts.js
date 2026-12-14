@@ -12,6 +12,7 @@ const toPublic = (row) => ({
   date: row.date_label,
   readTime: row.read_time,
   image: row.image,
+  translations: row.translations,
   sortOrder: row.sort_order
 });
 
@@ -34,8 +35,8 @@ router.post('/', auth.requireAuth, async (req, res) => {
     }
     const imageUrl = await storage.uploadIfBase64(image, 'posts');
     const result = await db.run(
-      `INSERT INTO posts (tag,title,description,date_label,read_time,image,sort_order) VALUES (?,?,?,?,?,?,?)`,
-      [tag, title, desc, date || '', readTime || '', imageUrl || null, sortOrder || 0]
+      `INSERT INTO posts (tag,title,description,date_label,read_time,image,sort_order,translations) VALUES (?,?,?,?,?,?,?,?)`,
+      [tag, title, desc, date || '', readTime || '', imageUrl || null, sortOrder || 0, JSON.stringify(req.body.translations || {})]
     );
     const row = await db.get('SELECT * FROM posts WHERE id = ?', [result.id]);
     res.json({ success: true, post: toPublic(row) });
@@ -53,12 +54,13 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
 
     const imageUrl = image !== undefined ? await storage.uploadIfBase64(image, 'posts') : undefined;
     await db.run(
-      `UPDATE posts SET tag=?, title=?, description=?, date_label=?, read_time=?, image=?, sort_order=? WHERE id=?`,
+      `UPDATE posts SET tag=?, title=?, description=?, date_label=?, read_time=?, image=?, sort_order=?, translations=COALESCE(?::jsonb, translations) WHERE id=?`,
       [
         tag ?? existing.tag, title ?? existing.title, desc ?? existing.description,
         date ?? existing.date_label, readTime ?? existing.read_time,
         imageUrl !== undefined ? imageUrl : existing.image,
         sortOrder ?? existing.sort_order,
+        req.body.translations == null ? null : JSON.stringify(req.body.translations),
         req.params.id
       ]
     );

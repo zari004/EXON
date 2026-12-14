@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <script src="assets/js/theme.js?v=5"></script>
 <script src="assets/js/content-locales.js?v=1" defer></script>
-<script src="assets/js/i18n.js?v=23" defer></script>
+<script src="assets/js/i18n.js?v=24"></script>
 <title>Maqola — EXON</title>
 <meta name="description" content="EXON marketpleys ekspertlarining maqola va qo'llanmalari." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -189,7 +189,7 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
   function esc(value) {
     var node = document.createElement('div');
     node.textContent = value == null ? '' : String(value);
-    return node.innerHTML;
+    return node.innerHTML.replace(/"/g, '&quot;');
   }
 
   function showError() {
@@ -197,6 +197,7 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
   }
 
   function render(post) {
+    post = window.EXONI18n.localize(post);
     var pageTitle = post.title + ' — EXON';
     if (window.EXONI18n) window.EXONI18n.setTitle(pageTitle);
     else document.title = pageTitle;

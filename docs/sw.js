@@ -1,4 +1,4 @@
-const CACHE = 'exon-v87';
+const CACHE = 'exon-v88';
 const STATIC = [
   '/',
   '/index.html',
@@ -15,7 +15,7 @@ const STATIC = [
   '/admin-manifest.json',
   '/assets/css/style.css',
   '/assets/js/api-base.js',
-  '/assets/js/i18n.js?v=23',
+  '/assets/js/i18n.js?v=24',
   '/assets/js/content-locales.js?v=1',
   '/assets/js/main.js',
   '/assets/js/social-footer.js',

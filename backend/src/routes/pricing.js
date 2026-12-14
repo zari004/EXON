@@ -15,6 +15,7 @@ const toPublic = (row) => ({
   features: JSON.parse(row.features || '[]'),
   ctaLabel: row.cta_label,
   ctaType: row.cta_type,
+  translations: row.translations,
   sortOrder: row.sort_order
 });
 
@@ -63,10 +64,10 @@ router.post('/', auth.requireAuth, async (req, res) => {
       return res.status(400).json({ success: false, error: 'name, amount majburiy' });
     }
     const result = await db.run(
-      `INSERT INTO pricing (badge,featured,name,description,amount,currency,period,features,cta_label,cta_type,sort_order)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      `INSERT INTO pricing (badge,featured,name,description,amount,currency,period,features,cta_label,cta_type,sort_order,translations)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
       [badge || '', featured ? 1 : 0, name, desc || '', amount, currency || '', period || '',
-        JSON.stringify(features || []), ctaLabel || 'Batafsil', ctaType || 'secondary', sortOrder || 0]
+        JSON.stringify(features || []), ctaLabel || 'Batafsil', ctaType || 'secondary', sortOrder || 0, JSON.stringify(req.body.translations || {})]
     );
     const row = await db.get('SELECT * FROM pricing WHERE id = ?', [result.id]);
     res.json({ success: true, plan: toPublic(row) });
@@ -83,7 +84,7 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
     if (!existing) return res.status(404).json({ success: false, error: 'Paket topilmadi' });
 
     await db.run(
-      `UPDATE pricing SET badge=?, featured=?, name=?, description=?, amount=?, currency=?, period=?, features=?, cta_label=?, cta_type=?, sort_order=?
+      `UPDATE pricing SET badge=?, featured=?, name=?, description=?, amount=?, currency=?, period=?, features=?, cta_label=?, cta_type=?, sort_order=?, translations=COALESCE(?::jsonb, translations)
        WHERE id=?`,
       [
         badge ?? existing.badge, featured !== undefined ? (featured ? 1 : 0) : existing.featured,
@@ -92,6 +93,7 @@ router.put('/:id', auth.requireAuth, async (req, res) => {
         features ? JSON.stringify(features) : existing.features,
         ctaLabel ?? existing.cta_label, ctaType ?? existing.cta_type,
         sortOrder ?? existing.sort_order,
+        req.body.translations == null ? null : JSON.stringify(req.body.translations),
         req.params.id
       ]
     );

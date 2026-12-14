@@ -111,8 +111,52 @@ async function main() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Открыть меню', exact: true }).click();
     await page.getByRole('link', { name: 'Блог', exact: true }).first().waitFor();
+    await page.goto(origin + '/admin.html');
+    await page.evaluate(() => {
+      window.openCaseForm();
+      document.querySelector('#caseTitle').value = 'Yangi keys';
+      document.querySelector('#caseTag').value = 'Test';
+      document.querySelector('#caseDesc').value = 'Tavsif';
+      document.querySelector('#case-ru-title').value = 'Новый кейс';
+      document.querySelector('#case-ru-metric1Label').value = 'Рост дохода';
+      document.querySelector('#case-en-title').value = 'New case';
+    });
+    const request = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/cases'));
+    await page.evaluate(() => document.querySelector('#caseForm').requestSubmit());
+    const body = (await request).postDataJSON();
+    assert.deepEqual(body.translations, {
+      ru: { title: 'Новый кейс', metric1Label: 'Рост дохода' },
+      en: { title: 'New case' }
+    });
+    cases[0].translations = body.translations;
+    await page.waitForFunction(() => document.querySelector('#caseModal:not(.is-active)'));
+    await page.evaluate(id => window.openCaseForm(id), cases[0].id);
+    assert.equal(await page.inputValue('#case-en-title'), 'New case');
+    await page.evaluate(() => window.openCaseForm());
+    assert.equal(await page.inputValue('#case-en-title'), '');
+    await page.goto(origin + '/ru/');
+    await page.getByText('Новый кейс', { exact: true }).waitFor();
+    await page.getByText('Рост дохода', { exact: true }).waitFor();
+    await page.goto(origin + '/keyslar.html');
+    await page.getByText('Новый кейс', { exact: true }).waitFor();
+    await switchTo('RU', 'EN');
+    await page.getByText('New case', { exact: true }).waitFor();
+    await switchTo('EN', 'UZ');
+    await page.getByText(cases[0].title, { exact: true }).waitFor();
+    posts[0].translations = {
+      ru: { title: 'Новая статья', desc: 'Первый абзац.\n\nВторой абзац.' },
+      en: { title: 'New article', desc: 'English paragraph.' }
+    };
+    await page.goto(origin + '/maqola.html?id=' + posts[0].id);
+    await switchTo('UZ', 'RU');
+    await page.getByText('Второй абзац.', { exact: true }).waitFor();
+    await switchTo('RU', 'EN');
+    await page.getByText('English paragraph.', { exact: true }).waitFor();
+    assert.equal(await page.title(), 'New article — EXON');
+    await page.goto(origin);
+    assert.equal(normalize(await page.locator('.consultation-btn').innerText()), 'Sign up');
     assert.deepEqual(errors, []);
-    console.log('Passed: 15 posts, 6 cases, UZ ⇄ RU ⇄ EN, article routes and errors, consultation, audit and mobile navigation.');
+    console.log('Passed: admin translations, CTA, 15 posts, 6 cases, UZ ⇄ RU ⇄ EN, article routes and errors, consultation, audit and mobile navigation.');
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

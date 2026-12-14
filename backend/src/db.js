@@ -184,6 +184,10 @@ const init = async () => {
     )
   `);
 
+  for (const table of ['cases', 'posts', 'pricing', 'partners', 'testimonials', 'stats']) {
+    await pool.query(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS translations JSONB NOT NULL DEFAULT '{}'`);
+  }
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS admin_users (
       id SERIAL PRIMARY KEY,

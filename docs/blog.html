@@ -26,7 +26,7 @@ src="https://www.facebook.com/tr?id=4291431417787119&ev=PageView&noscript=1"
 <!-- End Meta Pixel Code -->
 <script src="assets/js/theme.js?v=5"></script>
 <script src="assets/js/content-locales.js?v=1" defer></script>
-<script src="assets/js/i18n.js?v=23" defer></script>
+<script src="assets/js/i18n.js?v=24"></script>
 <title>Blog — EXON Marketpleys Qo'llanmasi va Maslahatlar</title>
 <meta name="description" content="Uzum, Wildberries, Yandex Market'da savdoni rivojlantirish uchun — 50+ qo'llanma, maslahat va strategiya." />
 
@@ -377,9 +377,10 @@ ym(114693485, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLa
 
 // Maqolalarni admin panel bazasidan yuklash
 (function () {
-  function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
+  function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML.replace(/"/g, '&quot;'); }
 
   function renderPost(p) {
+    p = window.EXONI18n.localize(p);
     return '<a class="article-card" href="maqola.html?id=' + encodeURIComponent(p.id) + '">' +
       (p.image ? '<img class="article-card__img" src="' + esc(p.image) + '" alt="' + esc(p.title) + '" />' : '') +
       '<span class="article-card__tag">' + esc(p.tag) + '</span>' +

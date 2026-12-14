@@ -174,6 +174,7 @@
     document.addEventListener('visibilitychange', syncAnimation);
 
     function renderPartners(partners) {
+      partners = partners.map(window.EXONI18n.localize);
       var signature = JSON.stringify(partners.map(function (p) { return [p.id, p.name, p.image, p.strokeColor]; }));
       if (signature === renderedSignature) return;
       renderedSignature = signature;
@@ -294,6 +295,7 @@
     }
 
     function renderStats(stats) {
+      stats = stats.map(window.EXONI18n.localize);
       var signature = JSON.stringify(stats.map(function (s) { return [s.value, s.suffix, s.label]; }));
       if (signature === lastStatsSignature) return;
       lastStatsSignature = signature;
@@ -366,6 +368,7 @@
 
     function renderCases(cases) {
       var visible = cases.slice(0, 3);
+      visible = visible.map(window.EXONI18n.localize);
       var signature = JSON.stringify(visible);
       if (signature === lastSignature) return;
       lastSignature = signature;
@@ -438,6 +441,7 @@
 
     function renderPosts(posts) {
       var visible = posts.slice(0, 3);
+      visible = visible.map(window.EXONI18n.localize);
       var signature = JSON.stringify(visible);
       if (signature === lastSignature) return;
       lastSignature = signature;

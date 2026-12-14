@@ -25,7 +25,7 @@ src="https://www.facebook.com/tr?id=4291431417787119&ev=PageView&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 <script src="assets/js/theme.js?v=5"></script>
-<script src="assets/js/i18n.js?v=23" defer></script>
+<script src="assets/js/i18n.js?v=24"></script>
 <title>Narxlar — EXON Xizmatlar va Paketlar</title>
 <meta name="description" content="Audit, Upakovka, Reklama, O'sish — har segmentga o'z paket. Shaffof narx, 3 oylik garantiya." />
 
@@ -525,13 +525,15 @@ function goToConsultation() {
   function esc(s) { const d = document.createElement('div'); d.textContent = s || ''; return d.innerHTML; }
 
   function renderPlan(p) {
+    const audit = /audit/i.test(p.ctaLabel);
+    p = window.EXONI18n.localize(p);
     const featuresHtml = (p.features || []).map(function (f) {
       return '<li class="feature-item">' + esc(f) + '</li>';
     }).join('');
     const badgeCls = p.featured ? 'price-card__badge feature' : 'price-card__badge';
     const cardCls = p.featured ? 'price-card is-featured' : 'price-card';
     const btnCls = p.ctaType === 'primary' ? 'price-btn price-btn--primary' : 'price-btn price-btn--secondary';
-    const onClick = /audit/i.test(p.ctaLabel) ? 'goToAudit()' : 'goToConsultation()';
+    const onClick = audit ? 'goToAudit()' : 'goToConsultation()';
     return '<div class="' + cardCls + '">' +
       (p.badge ? '<span class="' + badgeCls + '">' + esc(p.badge) + '</span>' : '') +
       '<h2 class="price-card__name">' + esc(p.name) + '</h2>' +

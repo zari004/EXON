@@ -62,6 +62,7 @@
 
   /* Bosh sahifadagi konsultatsiya formasi */
   add('Bepul konsultatsiya', 'Бесплатная консультация', 'Free consultation');
+  add('Ro‘yxatdan o‘ting', 'Зарегистрируйтесь', 'Sign up');
   add('Ro‘yxatdan o‘tish', 'Регистрация', 'Registration');
   add('Sahifalar', 'Страницы', 'Pages');
   add("Bog'lanish", 'Связаться', 'Contact');
@@ -612,7 +613,37 @@
     document.title = translated(source.trim());
   }
 
-  window.EXONI18n = { t: message, setTitle: setTitle };
+  // Keep translations scoped to a record, even when two cards share a title.
+  var hasTranslations = false;
+  function localize(record) {
+    if (!record || !record.translations) return record;
+    var versions = record.translations;
+    if (versions.ru || versions.en) hasTranslations = true;
+    var fields = versions[currentLang];
+    if (!fields || currentLang === 'uz') return record;
+    var result = Object.assign({}, record);
+    function value(key, fallback) {
+      return typeof fields[key] === 'string' && fields[key].trim() || fallback;
+    }
+    ['tag', 'title', 'desc', 'date', 'readTime', 'badge', 'name', 'amount',
+      'currency', 'period', 'ctaLabel', 'quote', 'label', 'suffix'].forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(record, key)) result[key] = value(key, record[key]);
+    });
+    ['metric1', 'metric2'].forEach(function (key) {
+      if (record[key]) result[key] = Object.assign({}, record[key], {
+        value: value(key + 'Value', record[key].value),
+        label: value(key + 'Label', record[key].label)
+      });
+    });
+    if (Array.isArray(record.features) && value('features', '')) {
+      result.features = fields.features.trim().split(/\r?\n/).map(function (line) {
+        return line.trim();
+      }).filter(Boolean);
+    }
+    return result;
+  }
+
+  window.EXONI18n = { t: message, setTitle: setTitle, localize: localize };
 
   function applyLanguage() {
     syncControls();
@@ -655,6 +686,11 @@
     }
     currentLang = next;
     try { localStorage.setItem(STORAGE_KEY, currentLang); } catch (e) {}
+    // Rebuild dynamic cards and article paragraphs from their original records.
+    if (hasTranslations) {
+      location.reload();
+      return;
+    }
     button.closest('.lang').classList.remove('is-open');
     applyLanguage();
   });
