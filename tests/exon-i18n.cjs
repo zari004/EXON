@@ -49,8 +49,7 @@ async function main() {
       if (u.origin === 'http://localhost:3000' && u.pathname.startsWith('/api/')) {
         const fixture = u.pathname.slice(5);
         let json = { success: true };
-        if (fixture === 'pricing/visibility') json.visible = true;
-        else if (/^(posts|cases|partners|stats|social|testimonials)$/.test(fixture)) {
+        if (/^(posts|cases|partners|stats|social|testimonials)$/.test(fixture)) {
           json = require('../docs/data/' + fixture + '.json');
         }
         return route.fulfill({ json, headers: { 'Access-Control-Allow-Origin': '*' } });
